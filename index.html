@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Controle de Férias 🌴</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#00C48C" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Férias 🌴" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --verde:    #00C48C;
+      --vermelho: #FF5C5C;
+      --amarelo:  #FFB800;
+      --fundo:    #0f1923;
+      --card:     #182231;
+      --card2:    #1e2d3d;
+      --texto:    #e8f0fa;
+      --muted:    #7a92a8;
+      --borda:    #253546;
+    }
+
+    body {
+      font-family: 'Sora', sans-serif;
+      background: var(--fundo);
+      color: var(--texto);
+      min-height: 100vh;
+      padding: 24px 16px 80px;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    /* ── HEADER ─────────────────────────────── */
+    header { text-align: center; margin-bottom: 28px; }
+    header .emoji { font-size: 2.8rem; }
+    header h1 { font-size: 1.8rem; font-weight: 700; margin-top: 4px; letter-spacing: -0.5px; }
+    header p  { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+
+    #save-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 10px;
+      font-size: .75rem;
+      color: var(--verde);
+      background: #00C48C18;
+      border: 1px solid #00C48C44;
+      border-radius: 99px;
+      padding: 4px 12px;
+      opacity: 0;
+      transition: opacity .3s;
+      pointer-events: none;
+    }
+    #save-indicator.visivel { opacity: 1; }
+
+    /* banner instalar */
+    #banner-instalar {
+      display: none;
+      background: linear-gradient(135deg, #00C48C22, #00C48C08);
+      border: 1.5px solid #00C48C55;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      align-items: center;
+      gap: 12px;
+    }
+    #banner-instalar.visivel { display: flex; }
+    #banner-instalar span { flex: 1; font-size: .85rem; color: var(--texto); }
+    #banner-instalar span b { color: var(--verde); }
+    #btn-instalar {
+      background: var(--verde);
+      color: #0f1923;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-family: 'Sora', sans-serif;
+      font-weight: 700;
+      font-size: .82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #btn-fechar-banner {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    /* ── SALDO TOTAL ─────────────────────────── */
+    .saldo-card {
+      background: linear-gradient(135deg, #00C48C22, #00C48C08);
+      border: 1.5px solid #00C48C44;
+      border-radius: 20px;
+      padding: 24px 20px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .saldo-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 380px) { .saldo-inputs { grid-template-columns: 1fr; } }
+
+    .input-group label {
+      display: block;
+      font-size: .72rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 6px;
+    }
+    .input-group input {
+      width: 100%;
+      background: var(--card2);
+      border: 1.5px solid var(--borda);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--texto);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .input-group input:focus { border-color: var(--verde); }
+
+    .total-disponivel {
+      background: var(--card2);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .total-disponivel .label { font-size: .78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing:.06em; }
+    .total-disponivel .valor { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--verde); }
+
+    /* ── ADICIONAR CONTA ──────────────────────── */
+    .add-section {
+      background: var(--card);
+      border: 1.5px solid var(--borda);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+    .add-section h2 { font-size: .95rem; font-weight: 600; margin-bottom: 12px; display:flex; align-items:center; gap:8px; }
+    .add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .add-row input {
+      background: var(--card2);
+      border: 1.5px solid var(--borda);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--texto);
+      font-family: 'Sora', sans-serif;
+      font-size: .9rem;
+      outline: none;
+      transition: border-color .2s;
+      width: 100%;
+    }
+    .add-row input:focus { border-color: var(--verde); }
+    .add-row input::placeholder { color: var(--muted); }
+
+    .btn-add {
+      grid-column: span 2;
+      background: var(--verde);
+      color: #0f1923;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: 'Sora', sans-serif;
+      font-size: .9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn-add:active { transform: scale(.97); opacity: .85; }
+
+    /* ── LISTA ──────────────────────────────────── */
+    .lista-section {
+      background: var(--card);
+      border: 1.5px solid var(--borda);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+    .lista-section h2 { font-size: .95rem; font-weight: 600; margin-bottom: 12px; display:flex; align-items:center; gap:8px; }
+    #lista-contas { display: flex; flex-direction: column; gap: 8px; }
+
+    .conta-item {
+      background: var(--card2);
+      border: 1.5px solid var(--borda);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: border-color .2s, opacity .2s;
+      animation: slideIn .25s ease;
+    }
+    @keyframes slideIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+
+    .conta-item.paga { opacity: .5; border-color: #1e2d3d; }
+    .conta-item.paga .conta-nome { text-decoration: line-through; color: var(--muted); }
+
+    .conta-check {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--borda);
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s, border-color .2s;
+      font-size: .72rem;
+      font-weight: 900;
+    }
+    .conta-item.paga .conta-check { background: var(--verde); border-color: var(--verde); color: #0f1923; }
+
+    .conta-nome { flex: 1; font-size: .9rem; font-weight: 500; }
+    .conta-valor { font-family: 'JetBrains Mono', monospace; font-size: .92rem; font-weight: 600; color: var(--vermelho); flex-shrink: 0; }
+    .conta-item.paga .conta-valor { color: var(--verde); }
+
+    .conta-del {
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; font-size: 1rem; padding: 4px 6px;
+      border-radius: 6px; transition: color .2s; flex-shrink: 0;
+    }
+    .conta-del:active { color: var(--vermelho); }
+
+    .empty-state { text-align: center; color: var(--muted); font-size: .85rem; padding: 24px 0; line-height: 1.7; }
+
+    /* ── RESUMO ───────────────────────────────── */
+    .resumo-card {
+      background: var(--card);
+      border: 1.5px solid var(--borda);
+      border-radius: 20px;
+      padding: 18px;
+    }
+    .resumo-card h2 { font-size: .95rem; font-weight: 600; margin-bottom: 14px; display:flex; align-items:center; gap:8px; }
+
+    .resumo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .resumo-item { background: var(--card2); border-radius: 12px; padding: 13px; }
+    .resumo-item .r-label { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing:.07em; font-weight:600; margin-bottom:5px; }
+    .resumo-item .r-val  { font-family: 'JetBrains Mono', monospace; font-size: 1rem; font-weight: 700; }
+    .r-vermelho { color: var(--vermelho); }
+    .r-verde    { color: var(--verde); }
+    .r-amarelo  { color: var(--amarelo); }
+
+    .progress-wrap { margin-bottom: 14px; }
+    .progress-label { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); margin-bottom: 6px; }
+    .progress-bar-bg { background: var(--borda); border-radius: 99px; height: 8px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--verde), var(--amarelo)); transition: width .5s ease; }
+
+    .saldo-final {
+      background: linear-gradient(135deg, #00C48C18, #0f1923);
+      border: 1.5px solid #00C48C55;
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .saldo-final .sf-label { font-size: .78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing:.06em; }
+    .saldo-final .sf-val   { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; }
+    .sf-positivo { color: var(--verde); }
+    .sf-negativo { color: var(--vermelho); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="emoji">🌴</div>
+  <h1>Controle de Férias</h1>
+  <p>Organize seu dinheiro e suas contas com calma</p>
+  <div id="save-indicator">✓ Salvo automaticamente</div>
+</header>
+
+<!-- BANNER INSTALAR -->
+<div id="banner-instalar">
+  <span>📲 <b>Instalar como app</b> no seu celular para abrir direto da tela inicial!</span>
+  <button id="btn-instalar">Instalar</button>
+  <button id="btn-fechar-banner">✕</button>
+</div>
+
+<!-- SALDO -->
+<div class="saldo-card">
+  <div class="saldo-inputs">
+    <div class="input-group">
+      <label>💼 Salário</label>
+      <input type="number" id="salario" placeholder="0,00" min="0" step="0.01" inputmode="decimal" />
+    </div>
+    <div class="input-group">
+      <label>🌴 Férias recebido</label>
+      <input type="number" id="ferias" placeholder="0,00" min="0" step="0.01" inputmode="decimal" />
+    </div>
+  </div>
+  <div class="total-disponivel">
+    <span class="label">💰 Total disponível</span>
+    <span class="valor" id="total-disp">R$ 0,00</span>
+  </div>
+</div>
+
+<!-- ADICIONAR -->
+<div class="add-section">
+  <h2>📋 Adicionar conta ou despesa</h2>
+  <div class="add-row">
+    <input type="text"   id="nova-nome"  placeholder="Nome (ex: Aluguel)" />
+    <input type="number" id="novo-valor" placeholder="Valor (R$)" min="0" step="0.01" inputmode="decimal" />
+    <button class="btn-add" onclick="adicionarConta()">+ Adicionar</button>
+  </div>
+</div>
+
+<!-- LISTA -->
+<div class="lista-section">
+  <h2>🧾 Contas e despesas</h2>
+  <div id="lista-contas">
+    <div class="empty-state">Nenhuma conta adicionada ainda.<br>Use o campo acima para começar! 👆</div>
+  </div>
+</div>
+
+<!-- RESUMO -->
+<div class="resumo-card">
+  <h2>📊 Resumo</h2>
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>Contas pagas</span>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="prog-bar" style="width:0%"></div>
+    </div>
+  </div>
+  <div class="resumo-grid">
+    <div class="resumo-item">
+      <div class="r-label">Total de contas</div>
+      <div class="r-val r-vermelho" id="r-total">R$ 0,00</div>
+    </div>
+    <div class="resumo-item">
+      <div class="r-label">Já pago</div>
+      <div class="r-val r-verde" id="r-pago">R$ 0,00</div>
+    </div>
+    <div class="resumo-item">
+      <div class="r-label">Ainda a pagar</div>
+      <div class="r-val r-amarelo" id="r-apagar">R$ 0,00</div>
+    </div>
+    <div class="resumo-item">
+      <div class="r-label">Nº de contas</div>
+      <div class="r-val" id="r-qtd">0</div>
+    </div>
+  </div>
+  <div class="saldo-final">
+    <span class="sf-label">🏦 Saldo restante após tudo</span>
+    <span class="sf-val" id="sf-val">R$ 0,00</span>
+  </div>
+</div>
+
+<script>
+  /* ── SERVICE WORKER ────────────────────────── */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  /* ── INSTALAR PWA ──────────────────────────── */
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('banner-instalar').classList.add('visivel');
+  });
+
+  document.getElementById('btn-instalar').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('banner-instalar').classList.remove('visivel');
+  });
+
+  document.getElementById('btn-fechar-banner').addEventListener('click', () => {
+    document.getElementById('banner-instalar').classList.remove('visivel');
+  });
+
+  /* ── PERSISTÊNCIA ──────────────────────────── */
+  const CHAVE = 'ferias_dados';
+  let contas = [];
+
+  function salvar() {
+    localStorage.setItem(CHAVE, JSON.stringify({
+      salario: document.getElementById('salario').value,
+      ferias:  document.getElementById('ferias').value,
+      contas
+    }));
+    flashSalvo();
+  }
+
+  function carregar() {
+    try {
+      const raw = localStorage.getItem(CHAVE);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.salario) document.getElementById('salario').value = d.salario;
+      if (d.ferias)  document.getElementById('ferias').value  = d.ferias;
+      if (Array.isArray(d.contas)) contas.push(...d.contas);
+    } catch(e) {}
+  }
+
+  function flashSalvo() {
+    const el = document.getElementById('save-indicator');
+    el.classList.add('visivel');
+    clearTimeout(window._t);
+    window._t = setTimeout(() => el.classList.remove('visivel'), 1800);
+  }
+
+  /* ── UTILS ─────────────────────────────────── */
+  function fmt(v) {
+    return 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  function getTotal() {
+    return (parseFloat(document.getElementById('salario').value) || 0)
+         + (parseFloat(document.getElementById('ferias').value)  || 0);
+  }
+
+  /* ── AÇÕES ─────────────────────────────────── */
+  function adicionarConta() {
+    const nome  = document.getElementById('nova-nome').value.trim();
+    const valor = parseFloat(document.getElementById('novo-valor').value) || 0;
+    if (!nome)     { document.getElementById('nova-nome').focus(); return; }
+    if (valor <= 0){ document.getElementById('novo-valor').focus(); return; }
+    contas.push({ id: Date.now(), nome, valor, paga: false });
+    document.getElementById('nova-nome').value  = '';
+    document.getElementById('novo-valor').value = '';
+    document.getElementById('nova-nome').focus();
+    renderLista(); atualizar(); salvar();
+  }
+
+  function togglePaga(id) {
+    const c = contas.find(x => x.id === id);
+    if (c) { c.paga = !c.paga; renderLista(); atualizar(); salvar(); }
+  }
+
+  function remover(id) {
+    const i = contas.findIndex(x => x.id === id);
+    if (i > -1) { contas.splice(i, 1); renderLista(); atualizar(); salvar(); }
+  }
+
+  /* ── RENDER ────────────────────────────────── */
+  function renderLista() {
+    const el = document.getElementById('lista-contas');
+    if (!contas.length) {
+      el.innerHTML = '<div class="empty-state">Nenhuma conta adicionada ainda.<br>Use o campo acima para começar! 👆</div>';
+      return;
+    }
+    el.innerHTML = contas.map(c => `
+      <div class="conta-item ${c.paga ? 'paga' : ''}">
+        <div class="conta-check" onclick="togglePaga(${c.id})">${c.paga ? '✓' : ''}</div>
+        <span class="conta-nome">${c.nome}</span>
+        <span class="conta-valor">${fmt(c.valor)}</span>
+        <button class="conta-del" onclick="remover(${c.id})">✕</button>
+      </div>`).join('');
+  }
+
+  function atualizar() {
+    const total  = getTotal();
+    const soma   = contas.reduce((a, c) => a + c.valor, 0);
+    const pago   = contas.filter(c =>  c.paga).reduce((a, c) => a + c.valor, 0);
+    const aPagar = contas.filter(c => !c.paga).reduce((a, c) => a + c.valor, 0);
+    const saldo  = total - soma;
+    const pct    = soma > 0 ? Math.min(100, Math.round(pago / soma * 100)) : 0;
+
+    document.getElementById('total-disp').textContent = fmt(total);
+    document.getElementById('r-total').textContent    = fmt(soma);
+    document.getElementById('r-pago').textContent     = fmt(pago);
+    document.getElementById('r-apagar').textContent   = fmt(aPagar);
+    document.getElementById('r-qtd').textContent      = contas.length;
+    document.getElementById('prog-pct').textContent   = pct + '%';
+    document.getElementById('prog-bar').style.width   = pct + '%';
+
+    const sf = document.getElementById('sf-val');
+    sf.textContent = fmt(saldo);
+    sf.className   = 'sf-val ' + (saldo >= 0 ? 'sf-positivo' : 'sf-negativo');
+  }
+
+  document.getElementById('salario').addEventListener('input', () => { atualizar(); salvar(); });
+  document.getElementById('ferias').addEventListener('input',  () => { atualizar(); salvar(); });
+  document.getElementById('nova-nome').addEventListener('keydown',  e => { if(e.key==='Enter') adicionarConta(); });
+  document.getElementById('novo-valor').addEventListener('keydown', e => { if(e.key==='Enter') adicionarConta(); });
+
+  /* ── INIT ───────────────────────────────────── */
+  carregar(); renderLista(); atualizar();
+</script>
+</body>
+</html>
